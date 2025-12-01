@@ -1,0 +1,84 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum RequirementStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  VALIDATED
+}
+
+enum PaymentKind {
+  DEPOSIT
+  BALANCE
+}
+
+model Lead {
+  id                 Int           @id @default(autoincrement())
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  owner              String
+  clientName         String
+  phone              String
+  petName            String
+  destinationCountry String
+  destinationCity    String
+  travelDate         DateTime?
+  price              Decimal
+  serviceType        String
+  notes              String?
+  requirements       Requirement[]
+  payments           Payment[]
+}
+
+model Requirement {
+  id          Int                 @id @default(autoincrement())
+  lead        Lead                @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  leadId      Int
+  name        String
+  status      RequirementStatus   @default(PENDING)
+  comments    String?
+  isOptional  Boolean             @default(false)
+  isCustom    Boolean             @default(false)
+  countryCode String?
+  attachments Attachment[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+}
+
+model Attachment {
+  id             Int         @id @default(autoincrement())
+  requirement    Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  requirementId  Int
+  fileName       String
+  filePath       String
+  uploadedAt     DateTime    @default(now())
+}
+
+model Payment {
+  id        Int           @id @default(autoincrement())
+  lead      Lead          @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  leadId    Int
+  kind      PaymentKind
+  amount    Decimal
+  status    PaymentStatus @default(PENDING)
+  paidAt    DateTime?
+  notes     String?
+  createdAt DateTime      @default(now())
+
+  @@unique([leadId, kind])
+}
